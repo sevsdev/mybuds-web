@@ -5,11 +5,24 @@
   // Pins the Workers runtime behaviour to this date, so Cloudflare updates
   // never change how this Worker behaves until we bump it on purpose.
   "compatibility_date": "2026-11-28",
+  // The Worker's code. Bundled by wrangler (esbuild), separate from the SPA.
+  "main": "./worker/index.ts",
   "assets": {
     // What `vite build` produces: index.html + hashed JS/CSS.
     "directory": "./dist",
     // A path with no file (e.g. /buds/42/meses) gets index.html, so React
     // Router can resolve the route in the browser.
     "not_found_handling": "single-page-application",
+    // /api/* must reach the Worker's code even though no such file exists
+    // (otherwise the SPA fallback above would answer it with index.html).
+    "run_worker_first": ["/api/*"],
+    // Exposes dist/ to the Worker's code as env.ASSETS.
+    "binding": "ASSETS",
+  },
+  // Plain config, visible in the dashboard. Secrets are NOT here: in
+  // production ORIGIN_VERIFY_SECRET is set with `wrangler secret put`;
+  // locally both come from .dev.vars (see .dev.vars.example).
+  "vars": {
+    "API_ORIGIN": "https://mybuds-api.onrender.com",
   },
 }

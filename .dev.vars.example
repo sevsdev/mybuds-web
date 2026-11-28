@@ -1,0 +1,4 @@
+# Copy to .dev.vars (git-ignored) for `npm run preview:edge`.
+# Values here override wrangler.jsonc "vars" during local development.
+API_ORIGIN=http://localhost:3000
+ORIGIN_VERIFY_SECRET=local-dev-only

@@ -31,3 +31,6 @@ storybook-static
 
 # Wrangler local state (wrangler dev)
 .wrangler
+
+# Local Worker variables and secrets (copy from .dev.vars.example)
+.dev.vars
