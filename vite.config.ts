@@ -30,6 +30,16 @@ export default defineConfig({
       },
       {
         extends: true,
+        test: {
+          // The edge Worker in the real Workers runtime, in front of a fake API.
+          name: 'worker',
+          environment: 'node',
+          include: ['worker/**/*.test.ts'],
+          globalSetup: ['./worker/test/buildApp.ts'],
+        },
+      },
+      {
+        extends: true,
         // Turns every story into a test: render it, run its play function,
         // run the a11y checks (stories are found via .storybook/main.ts).
         plugins: [

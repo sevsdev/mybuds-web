@@ -19,5 +19,7 @@
     "erasableSyntaxOnly": true,
     "noFallthroughCasesInSwitch": true
   },
-  "include": ["worker"]
+  "include": ["worker"],
+  /* Tests run in Node (they start the Worker), so tsconfig.node.json checks them. */
+  "exclude": ["worker/test"]
 }
