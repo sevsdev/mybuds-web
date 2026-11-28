@@ -8,6 +8,9 @@ const config: StorybookConfig = {
     '@storybook/addon-docs',
     // Runs axe-core on every story and lists accessibility violations.
     '@storybook/addon-a11y',
+    // "Run tests" button in the Storybook UI, backed by the storybook
+    // project in vite.config.ts.
+    '@storybook/addon-vitest',
   ],
   // Builds with Vite and reuses vite.config.ts (React plugin, CSS Modules).
   framework: '@storybook/react-vite',
