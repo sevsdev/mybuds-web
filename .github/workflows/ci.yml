@@ -1,0 +1,46 @@
+# Runs on every pull request (and on main after a merge).
+# One job, "checks": the same commands you run locally, in the same order.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+# A new push to the same PR cancels the run that is now outdated.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+# Least privilege: the job only reads the repo.
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      # Exact lockfile install: CI gets the same versions as your machine.
+      - run: npm ci
+      - run: npm run format:check
+      - run: npm run lint
+      - run: npm run typecheck
+
+      # The storybook test project runs stories in headless Chromium.
+      # --with-deps: the Linux libraries Chromium needs. --only-shell: the
+      # headless build only (no full browser UI). Not cached on purpose:
+      # Playwright's docs note restoring is about as slow as downloading.
+      - run: npx playwright install --with-deps --only-shell chromium
+
+      # unit (jsdom) + storybook (Chromium) + worker (Workers runtime).
+      - run: npm test
+      - run: npm run build
+      - run: npm run build-storybook
