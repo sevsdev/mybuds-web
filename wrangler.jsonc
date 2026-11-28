@@ -1,0 +1,15 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  // The Worker's name: also the subdomain of mybuds-web.<account>.workers.dev.
+  "name": "mybuds-web",
+  // Pins the Workers runtime behaviour to this date, so Cloudflare updates
+  // never change how this Worker behaves until we bump it on purpose.
+  "compatibility_date": "2026-11-28",
+  "assets": {
+    // What `vite build` produces: index.html + hashed JS/CSS.
+    "directory": "./dist",
+    // A path with no file (e.g. /buds/42/meses) gets index.html, so React
+    // Router can resolve the route in the browser.
+    "not_found_handling": "single-page-application",
+  },
+}

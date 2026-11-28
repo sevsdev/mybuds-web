@@ -28,3 +28,6 @@ dist-ssr
 
 # Storybook static build
 storybook-static
+
+# Wrangler local state (wrangler dev)
+.wrangler
