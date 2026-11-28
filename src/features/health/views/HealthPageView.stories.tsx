@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { fn } from 'storybook/test';
+import { expect, fn } from 'storybook/test';
 import { HealthPageView } from './HealthPageView';
 
 // The View only renders its props, so every state is just a fake ViewModel:
@@ -32,6 +32,15 @@ export const Unreachable: Story = {
   args: { health: { status: 'unreachable' } },
 };
 
+// Guards: while a check is in flight the button must be locked, so the user
+// sees the recheck is happening instead of clicking into nothing.
 export const Rechecking: Story = {
   args: { health: { status: 'ok', version: 'abc123' }, isRechecking: true },
+  play: async ({ args, canvas, userEvent }) => {
+    const button = canvas.getByRole('button', { name: 'Check again' });
+
+    await expect(button).toBeDisabled();
+    await userEvent.click(button);
+    await expect(args.recheck).not.toHaveBeenCalled();
+  },
 };
