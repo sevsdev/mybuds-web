@@ -25,3 +25,6 @@ dist-ssr
 
 # Claude Code local settings (machine-specific)
 .claude/settings.local.json
+
+# Storybook static build
+storybook-static
