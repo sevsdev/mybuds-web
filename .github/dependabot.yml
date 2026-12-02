@@ -1,0 +1,34 @@
+# Dependabot opens PRs to update dependencies; CI must pass before you merge them.
+# Grouped and weekly so it doesn't flood the repo with one PR per package.
+# Same shape as mybuds-api's.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    # A package joins the FIRST group that matches it, so the families come first.
+    groups:
+      # Families that must always share a version: updated together, majors included.
+      # (@vitest/browser-playwright must be the exact same version as vitest.)
+      vitest:
+        patterns: ['vitest', '@vitest/*']
+      storybook:
+        patterns: ['storybook', '@storybook/*']
+      react:
+        patterns: ['react', 'react-dom', '@types/react', '@types/react-dom']
+      # Everything else: minor/patch in one PR; majors stay separate (they can break things).
+      npm-minor-and-patch:
+        update-types: [minor, patch]
+    ignore:
+      # Node's type definitions must match the Node we run (24, from .nvmrc).
+      - dependency-name: '@types/node'
+        update-types: [version-update:semver-major]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ['*']
