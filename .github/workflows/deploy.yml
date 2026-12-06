@@ -22,7 +22,7 @@ env:
 jobs:
   deploy:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     # The production environment holds the secrets and only accepts runs from main.
     environment:
       name: production
@@ -52,35 +52,37 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
           ORIGIN_VERIFY_SECRET: ${{ secrets.ORIGIN_VERIFY_SECRET }}
 
-      # 1. This commit's build is live: the served index.html is byte-identical to
-      #    dist/index.html, which names this build's hashed JS/CSS files.
-      # 2. Browser → Cloudflare → Render → Neon works: what the health page shows.
-      #    --compressed like a browser; --max-time 90 because free Render sleeps.
-      - name: Smoke test production
+      # This commit's build is live: the served index.html is byte-identical to
+      # dist/index.html, which names this build's hashed JS/CSS files.
+      - name: Smoke test the SPA
         run: |
           for attempt in $(seq 1 30); do
             if curl --fail --silent "$PUBLIC_URL/" | cmp -s - dist/index.html; then
               echo "index.html matches this build."
-              break
-            fi
-            if [ "$attempt" = 30 ]; then
-              echo "::error::$PUBLIC_URL/ is not serving this commit's index.html."
-              exit 1
+              exit 0
             fi
             sleep 2
           done
-          body=$(curl --fail --silent --show-error --compressed --max-time 90 \
-            --retry 5 --retry-all-errors "$PUBLIC_URL/api/v1/health")
-          echo "$body"
-          test "$(echo "$body" | jq -r .api)" = ok
-          test "$(echo "$body" | jq -r .db)" = ok
+          echo "::error::$PUBLIC_URL/ is not serving this commit's index.html."
+          exit 1
 
-      # Pending from piece 3b: under local `wrangler dev`, a client that doesn't ask
-      # for compression got a brotli body. A warning, not a failure, until we know.
-      - name: Check clients without compression
+      # Browser → Cloudflare → Render → Neon works: what the health page shows.
+      # Patient on purpose: free Render sleeps when idle (~25 s to wake), and
+      # rapid retries get 429 "hibernate-rate-limited" (seen 2026-11-28).
+      # One call every 15 s, for up to 10 minutes, like the API's deploy.
+      - name: Smoke test the API through the edge
         run: |
-          if curl --silent --max-time 90 "$PUBLIC_URL/api/v1/health" | jq -e .api > /dev/null; then
-            echo "Plain clients get readable JSON."
-          else
-            echo "::warning::Without Accept-Encoding the API response is not plain JSON (see web guide, piece 3b)."
-          fi
+          for attempt in $(seq 1 40); do
+            code=$(curl --silent --compressed --max-time 90 -o health.json \
+              -w '%{http_code}' "$PUBLIC_URL/api/v1/health" || echo 000)
+            api=$(jq -r '.api // empty' health.json 2>/dev/null || true)
+            db=$(jq -r '.db // empty' health.json 2>/dev/null || true)
+            echo "attempt $attempt: HTTP $code api=${api:-?} db=${db:-?}"
+            if [ "$code" = 200 ] && [ "$api" = ok ] && [ "$db" = ok ]; then
+              echo "API ok · DB ok through $PUBLIC_URL"
+              exit 0
+            fi
+            sleep 15
+          done
+          echo "::error::$PUBLIC_URL/api/v1/health did not report api ok · db ok within ~10 minutes."
+          exit 1
